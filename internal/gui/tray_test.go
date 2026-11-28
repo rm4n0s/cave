@@ -113,10 +113,12 @@ func TestTrayFollowsTheServer(t *testing.T) {
 		menu := a.desktop.TrayMenu()
 		return len(menu) == 3 && menu[1] == "Start server"
 	})
-	a.desktop.WaitFor("the icon changes", func() bool { return pixmap() != nil })
-	if stopped := pixmap(); stopped == nil || reflect.DeepEqual(stopped, running) {
-		t.Error("the icon did not change when the server stopped")
-	}
+	// The icon is set apart from the menu, by the tray's own goroutine: wait until it is
+	// the stopped one, not only until there is one (the running icon is one too).
+	eventually(t, a.tester, "the icon changes when the server stopped", func() bool {
+		stopped := pixmap()
+		return stopped != nil && !reflect.DeepEqual(stopped, running)
+	})
 	if got := trayTooltip(f.ServerSnapshot); got != "Cave: stopped" {
 		t.Errorf("the tooltip is %q", got)
 	}
