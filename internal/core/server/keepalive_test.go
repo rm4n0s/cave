@@ -24,7 +24,9 @@ type quietClient struct {
 }
 
 // quiet connects alice with a client that sends nothing by itself, with the keepalive at the
-// given seconds.
+// given seconds. It returns once the connection's keepalive has started: the registry shows a
+// connection a little before its keepalive puts its first look on the clock, and an advance of
+// the clock in between would be lost, so that the test's count of intervals would be one short.
 func (f *fixture) quiet(seconds int, answer bool) *quietClient {
 	f.t.Helper()
 	if err := f.settings.Set(ctx, string(settings.ServerKeepAliveSeconds), seconds); err != nil {
@@ -64,6 +66,7 @@ func (f *fixture) quiet(seconds int, answer bool) *quietClient {
 		close(q.gone)
 	}()
 	f.waitConnections(1)
+	f.keepAliveOf()
 	return q
 }
 

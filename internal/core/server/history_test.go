@@ -111,7 +111,11 @@ func TestHistoryReasons(t *testing.T) {
 		for range KeepAliveMax + 1 {
 			f.clock.Advance(60 * time.Second)
 		}
-		<-q.gone
+		select {
+		case <-q.gone:
+		case <-time.After(waitFor):
+			t.Fatal("a client that never answers is still connected")
+		}
 		if got := f.waitEnded(1)[0]; got.Reason != history.ReasonKeepAlive {
 			t.Errorf("reason %q, want keepalive", got.Reason)
 		}
